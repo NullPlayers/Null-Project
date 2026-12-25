@@ -794,8 +794,8 @@ do
     local list = {
         {"About", "Tentang", "Acerca de", "Giới thiệu"},
         {"Can you join?", "Mau gabung?", "¿Quieres unirte?", "Bạn có muốn tham gia không?"},
-        {"By Coops, Website: https://coop-website.wasmer.app", "Oleh Coops, Website: https://coop-website.wasmer.app",
-            "Por Coops, sitio web: https://coop-website.wasmer.app", "Bởi Coops, Website: https://coop-website.wasmer.app"},
+        {"By Coops, Website: https://null.pages.dev", "Oleh Coops, Website: https://null.pages.dev",
+            "Por Coops, sitio web: https://null.pages.dev", "Bởi Coops, Website: https://null.pages.dev"},
         {"Copy Website Link", "Salin Link Website", "Copiar enlace del sitio web", "Sao chép liên kết website"},
         {"Copy", "Salin", "Copiar", "Sao chép"},
         {"Copied!", "Tersalin!", "¡Copiado!", "Đã sao chép!"},
@@ -1126,6 +1126,7 @@ local gtiIcon = (function()
     local NAMES = {}
     for name in ("addfile arrow autoexecnotify battery bolt clear clipboard clock close cloud console controller delete discord dropdown eraser error errornotify execute exit file filedownload filenclipboard filter home info infonotify key localfile logo open options play save search settings sheildnotify star successnotify sunlarge sunsmall tallarrow telegram textwindow tick timer unverified verified views warning warningred website wifi"):gmatch("%S+") do NAMES[name] = name end
     NAMES.shieldnotify = "sheildnotify"
+    NAMES.info = nil -- "info" versi gti cuma garis teks, pakai ikon info Lucide
 
     local ALIAS = {
         ["alert-circle"] = "warning",
@@ -1138,7 +1139,6 @@ local gtiIcon = (function()
         ["charge"] = "bolt",
         ["electricity"] = "bolt",
         ["check"] = "tick",
-        ["check-circle"] = "successnotify",
         ["x"] = "close",
         ["x-circle"] = "delete",
         ["x-octagon"] = "error",
@@ -1161,10 +1161,6 @@ local gtiIcon = (function()
         ["menu"] = "options",
         ["more-horizontal"] = "options",
         ["globe"] = "website",
-        ["info"] = "infonotify",
-        ["shield"] = "sheildnotify",
-        ["shield-alert"] = "sheildnotify",
-        ["refresh-cw"] = "autoexecnotify",
         ["send"] = "execute",
         ["sun"] = "sunlarge",
         ["play-circle"] = "play",
@@ -2282,7 +2278,7 @@ function Library:CreateWindow(opts)
             local about = win:CreateTab({Name = "About", Icon = "info"})
             about:CreateCardLabel({
                 Title = "Can you join?",
-                Content = "By Coops, Website: https://coop-website.wasmer.app",
+                Content = "By Coops, Website: https://null.pages.dev",
                 Icon = "shield",
             })
             about:CreateButton({
@@ -2291,7 +2287,7 @@ function Library:CreateWindow(opts)
                 ButtonText = "Copy",
                 Callback = function()
                     if setclipboard then
-                        setclipboard("https://coop-website.wasmer.app")
+                        setclipboard("https://null.pages.dev")
                         win:Notify({Title = "Copied!", Content = "Website link has been copied!", Duration = 2})
                     else
                         win:Notify({Title = "Failed", Content = "Executor lu nggak support setclipboard", Duration = 3})
@@ -2427,6 +2423,12 @@ end
 --  enter: toast slides in from the right + fades in while the older toasts glide up
 --  exit : toast slides out + fades out, then its slot collapses so the others glide down
 -- ============================================================
+-- ikon kotak berwarna, khusus notifikasi
+local NOTIFY_ICONS = {
+    info = "infonotify", success = "successnotify", error = "errornotify",
+    shield = "sheildnotify", autoexec = "autoexecnotify",
+}
+
 function WindowClass:Notify(opts)
     opts = norm(opts, "Content")
     local win = self
@@ -2436,7 +2438,19 @@ function WindowClass:Notify(opts)
     local title = opts.Title or opts.Name or self.Name
     local text = opts.Content or opts.Text or opts.Description or ""
     local duration = opts.Duration or 4
-    local iconId = resolveIcon(opts.Icon)
+    -- Type = "info" / "success" / "error" / "shield" / "autoexec" (default "info")
+    local iconName = opts.Icon
+    if iconName == nil then
+        iconName = opts.Type or "info"
+    end
+    local colored = false
+    if type(iconName) == "string" then
+        local key = iconName:lower()
+        key = NOTIFY_ICONS[key] or (key == "shieldnotify" and "sheildnotify") or key
+        colored = key:sub(-6) == "notify"
+        if colored then iconName = key end
+    end
+    local iconId = resolveIcon(iconName)
 
     self._toastOrder += 1
 
@@ -2458,10 +2472,12 @@ function WindowClass:Notify(opts)
     if iconId then
         local img = create("ImageLabel", {
             BackgroundTransparency = 1, Image = iconId,
-            Position = UDim2.fromOffset(14, 14), Size = UDim2.fromOffset(18, 18), Parent = toast,
+            Position = UDim2.fromOffset(14, 13), Size = UDim2.fromOffset(24, 24), Parent = toast,
         })
-        win:_bind(img, "ImageColor3", "Text")
-        left = 44
+        if not colored then
+            win:_bind(img, "ImageColor3", "Text")
+        end
+        left = 50
     end
     local inner = create("Frame", {
         BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = toast,
